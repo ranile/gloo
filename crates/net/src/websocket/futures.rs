@@ -227,6 +227,24 @@ impl WebSocket {
     }
 
     /// The current state of the websocket.
+    ///
+    /// [`WebSocket::open`] starts the connection. The socket may still be
+    /// [`State::Connecting`] when it returns. To wait without sending a message,
+    /// poll the sink for readiness before splitting the socket. Check the state
+    /// afterwards because a failed connection can also leave the connecting state.
+    ///
+    /// ```
+    /// use futures::{Sink, future::poll_fn};
+    /// use gloo_net::websocket::{State, WebSocketError, futures::WebSocket};
+    /// use std::pin::Pin;
+    ///
+    /// async fn is_open(ws: &mut WebSocket) -> Result<bool, WebSocketError> {
+    ///     poll_fn(|cx| Pin::new(&mut *ws).poll_ready(cx)).await?;
+    ///     Ok(matches!(ws.state(), State::Open))
+    /// }
+    /// ```
+    ///
+    /// This is a snapshot. Continue handling errors and closure on the stream.
     pub fn state(&self) -> State {
         let ready_state = self.ws.ready_state();
         match ready_state {
